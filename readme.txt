@@ -1,9 +1,8 @@
 === Price by Quantity & Bulk Quantity Discounts for WooCommerce ===
 Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, product price by quantity, price by quantity, dynamic product pricing, dynamic pricing
-Requires at least: 4.4
-Tested up to: 7.1
-Stable tag: 4.1.1
+Tested up to: 7.2
+Stable tag: 4.1.2
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -14,7 +13,6 @@ Unlock advanced dynamic/tiered pricing strategies with quantity-based discounts.
 > “EXCELLENT PLUGIN AND TOP SUPPORT: The plugin has the features I was looking for, great integration with WooCommerce and easy and flexible configuration. I asked for support for some variations: professional and precise response and quick solution. Fully satisfied. TOP!” – ⭐⭐⭐⭐⭐ [gio61](https://wordpress.org/support/topic/excellent-plugin-and-top-support-4/)
 
 [Main Page](https://wpfactory.com/item/product-price-by-quantity-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "Main Page") | [Demo](https://dynamicpricing.instawp.xyz/ "Demo") | [Support Forum](https://wpfactory.com/support/item/product-price-by-quantity-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "Support Forum") | [Documentation & How to](https://wpfactory.com/docs/product-price-by-quantity-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "Documentation & How to")
-
 
 Introducing Quantity Dynamic Pricing & Bulk Discounts for WooCommerce plugin, the game-changer your store needs.
 Tired of manual price adjustments? Our plugin empowers you to effortlessly implement quantity discounts, tiered/volume pricing, and dynamic pricing strategies with ease.
@@ -77,7 +75,6 @@ The plugin has a small tool where you can delete all "per product" settings & va
 
 **Reports:**
 In a simple & organized view, you can see all dynamic prices you've applied to your products, product categories, or tags.
-
 
 > “Amazing plugin and Great Support: I recommend this plugin, do what it has to do, and more! The support is great, they also listen to any improvement request and deploy great updates!” – ⭐⭐⭐⭐⭐ [jhdezc](https://wordpress.org/support/topic/amazing-plugin-and-great-support-22/)
 
@@ -175,6 +172,12 @@ WPFactory has a diverse range of plugins tailored to enhance your experience:
 Once activated, access the plugin's settings by navigating to “WooCommerce > Settings” and look for the relevant tab.
 
 == Changelog ==
+
+= 4.1.2 - 28/12/2026 =
+* Dev - WPFactory Cross-Selling - Library updated (to v1.2.4).
+* Dev - WPFactory Key Manager - Library updated (to v1.1.2).
+* Tested up to: 7.2.
+* WC tested up to: 11.4.
 
 = 4.1.1 - 20/11/2026 =
 * Dev - WPFactory Cross-Selling - Library updated (to v1.1.7).
