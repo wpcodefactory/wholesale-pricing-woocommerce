@@ -48,14 +48,11 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 			),
 			array(
 				'title'    => __( 'Dropdown', 'wholesale-pricing-woocommerce' ),
-				'desc'     => '<strong>' . __( 'Enable', 'wholesale-pricing-woocommerce' ) . '</strong>',
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this section.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => '<strong>' . __( 'Enable', 'wholesale-pricing-woocommerce' ) . '</strong>' . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Dropdown label template', 'wholesale-pricing-woocommerce' ),
@@ -82,6 +79,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_label_template',
 				'default'  => '%qty%',
 				'type'     => 'text',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Dropdown class', 'wholesale-pricing-woocommerce' ),
@@ -93,6 +91,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_class',
 				'default'  => 'qty',
 				'type'     => 'text',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Dropdown style', 'wholesale-pricing-woocommerce' ),
@@ -109,6 +108,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_style',
 				'default'  => '',
 				'type'     => 'text',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'HTML before', 'wholesale-pricing-woocommerce' ),
@@ -125,6 +125,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_before',
 				'default'  => '',
 				'type'     => 'textarea',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'HTML after', 'wholesale-pricing-woocommerce' ),
@@ -141,6 +142,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_after',
 				'default'  => '',
 				'type'     => 'textarea',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Filter values', 'wholesale-pricing-woocommerce' ),
@@ -149,6 +151,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_filter_values',
 				'default'  => 'no',
 				'type'     => 'checkbox',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Custom dropdown values', 'wholesale-pricing-woocommerce' ),
@@ -161,6 +164,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Dropdown extends Alg_WC_Wholesale_Pricin
 				'id'       => 'alg_wc_wholesale_pricing_dropdown_custom_values',
 				'default'  => '',
 				'type'     => 'text',
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'type'     => 'sectionend',

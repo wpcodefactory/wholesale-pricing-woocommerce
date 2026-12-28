@@ -31,6 +31,14 @@ class Alg_WC_Wholesale_Pricing_Core {
 	public $frontend;
 
 	/**
+	 * hooks.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	public $hooks;
+
+	/**
 	 * do_process_formula.
 	 *
 	 * @version 3.6.0
@@ -83,13 +91,14 @@ class Alg_WC_Wholesale_Pricing_Core {
 		}
 
 		// Per product settings
+		require_once plugin_dir_path( __FILE__ ) . 'settings/class-alg-wc-wholesale-pricing-levels-table.php';
 		require_once plugin_dir_path( __FILE__ ) . 'settings/class-alg-wc-wholesale-pricing-settings-per-item.php';
 		if ( 'yes' === get_option( 'alg_wc_wholesale_pricing_per_product_enabled', 'yes' ) ) {
 			require_once plugin_dir_path( __FILE__ ) . 'settings/class-alg-wc-wholesale-pricing-settings-per-product.php';
 		}
 
 		// Hooks
-		require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-wholesale-pricing-hooks.php';
+		$this->hooks = require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-wholesale-pricing-hooks.php';
 
 		// "Lumise - Product Designer Tool" plugin compatibility
 		if ( 'yes' === get_option( 'alg_wc_wholesale_pricing_lumise_enabled', 'no' ) ) {
@@ -272,6 +281,81 @@ class Alg_WC_Wholesale_Pricing_Core {
 	}
 
 	/**
+	 * is_new_store.
+	 *
+	 * Stores that installed the plugin with version 4.2.0 or later. Older stores keep the way their prices were calculated.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_new_store() {
+		return ( 'yes' === get_option( 'alg_wc_wholesale_pricing_new_store_defaults', 'no' ) );
+	}
+
+	/**
+	 * do_keep_cart_prices.
+	 *
+	 * Start from the price another plugin set in the cart (e.g., product add-ons), instead of the normal product price.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function do_keep_cart_prices() {
+		return ( 'yes' === get_option( 'alg_wc_wholesale_pricing_keep_cart_prices', ( $this->is_new_store() ? 'yes' : 'no' ) ) );
+	}
+
+	/**
+	 * is_applicable.
+	 *
+	 * Can this product (or variation) get a price by quantity at the moment?
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_applicable( $product ) {
+		return (bool) apply_filters( 'alg_wc_wholesale_pricing_is_applicable', true, $product );
+	}
+
+	/**
+	 * is_blocked_by_other_discounts.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_blocked_by_other_discounts( $cart ) {
+		return (
+			'yes' === get_option( 'alg_wc_wholesale_pricing_apply_only_if_no_other_discounts', 'no' ) &&
+			( $cart->get_total_discount() > 0 || count( $cart->applied_coupons ) > 0 )
+		);
+	}
+
+	/**
+	 * get_page_quantity.
+	 *
+	 * The quantity that will count for the levels after the customer adds `$quantity` pieces to the cart.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_page_quantity( $quantity, $product ) {
+		if (
+			'no' === get_option( 'alg_wc_wholesale_pricing_use_total_cart_quantity', 'no' ) ||
+			! WC()->cart
+		) {
+			return $quantity;
+		}
+		$parent_id = $product->get_parent_id();
+		return $quantity + $this->get_total_quantity(
+			WC()->cart,
+			array(
+				'product_id'   => ( $parent_id ? $parent_id : $product->get_id() ),
+				'variation_id' => ( $parent_id ? $product->get_id() : 0 ),
+				'quantity'     => 0,
+			)
+		);
+	}
+
+	/**
 	 * get_client_currency.
 	 *
 	 * @version 3.7.0
@@ -333,12 +417,56 @@ class Alg_WC_Wholesale_Pricing_Core {
 	}
 
 	/**
+	 * get_level_price.
+	 *
+	 * Price of one piece with the discount of a level. Never below zero.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_level_price( $price, $discount, $discount_type ) {
+
+		if ( 'price_directly' === $discount_type ) {
+			return $discount;
+		}
+
+		if ( ! is_numeric( $price ) ) {
+			return $price;
+		}
+
+		$level_price = ( 'percent' === $discount_type ?
+			$price * ( 1.0 - ( $discount / 100.0 ) ) :
+			$price - $discount // 'fixed'
+		);
+		return ( $level_price >= 0 ? $level_price : 0 );
+
+	}
+
+	/**
+	 * get_rounded_price.
+	 *
+	 * Same rounding as in the cart: only when a level changes the price.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_rounded_price( $level_price, $price ) {
+		return (
+			(
+				is_numeric( $level_price ) &&
+				$level_price != $price &&
+				'yes' === get_option( 'alg_wc_wholesale_pricing_round', 'yes' )
+			) ?
+			round( (float) $level_price, (int) get_option( 'woocommerce_price_num_decimals', 2 ) ) :
+			$level_price
+		);
+	}
+
+	/**
 	 * get_wholesale_price.
 	 *
-	 * @version 3.7.0
+	 * @version 4.2.0
 	 * @since   1.0.0
-	 *
-	 * @todo    (dev) `if ( '' === $price && 'price_directly' !== $discount_type ) { return $price; }` || `if ( ! is_numeric( $price ) && 'price_directly' !== $discount_type ) { return $price; }`
 	 */
 	function get_wholesale_price( $price, $quantity, $product_id ) {
 
@@ -348,19 +476,7 @@ class Alg_WC_Wholesale_Pricing_Core {
 
 			$discount = $this->maybe_convert_currency( $discount, $discount_type );
 
-			switch ( $discount_type ) {
-
-				case 'price_directly':
-					return $discount;
-
-				case 'percent':
-					return $price * ( 1.0 - ( $discount / 100.0 ) );
-
-				default: // 'fixed'
-					$discounted_price = ( $price - $discount );
-					return ( $discounted_price >= 0 ? $discounted_price : 0 );
-
-			}
+			return $this->get_level_price( $price, $discount, $discount_type );
 
 		}
 
@@ -399,7 +515,7 @@ class Alg_WC_Wholesale_Pricing_Core {
 	/**
 	 * is_enabled_all_products.
 	 *
-	 * @version 3.4.0
+	 * @version 4.2.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) include/exclude: product cats/tags
@@ -409,8 +525,13 @@ class Alg_WC_Wholesale_Pricing_Core {
 	function is_enabled_all_products( $product_id ) {
 		if (
 			'yes' === get_option( 'alg_wc_wholesale_pricing_all_products_enabled', 'yes' ) &&
-			$this->has_levels( 'all', $product_id )
+			$this->has_levels( 'all', $product_id ) &&
+			apply_filters( 'alg_wc_wholesale_pricing_is_enabled_all_products', true, $product_id )
 		) {
+			if ( ! $product_id ) {
+				// Table for all products, i.e., no product to check
+				return true;
+			}
 			$products_to_include  = get_option( 'alg_wc_wholesale_pricing_products_to_include', array() );
 			$products_to_exclude  = get_option( 'alg_wc_wholesale_pricing_products_to_exclude', array() );
 			$product_or_parent_id = ( 0 != ( $parent_id = wp_get_post_parent_id( $product_id ) ) ? $parent_id : $product_id );
@@ -548,9 +669,31 @@ class Alg_WC_Wholesale_Pricing_Core {
 	}
 
 	/**
+	 * is_level_filled_in.
+	 *
+	 * A level without values must not count as "from 0 pieces, price 0".
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_level_filled_in( $quantity, $discount, $is_price_directly ) {
+		$quantity = trim( (string) $quantity );
+		$discount = trim( (string) $discount );
+		if ( '' === $quantity && '' === $discount ) {
+			return false;
+		}
+		if ( ! $is_price_directly ) {
+			return true;
+		}
+		$is_zero_quantity = ( '' === $quantity || ( is_numeric( $quantity ) && 0 == $quantity ) );
+		$is_zero_price    = ( is_numeric( $discount ) && 0 == $discount );
+		return ( '' !== $discount && ! ( $is_zero_quantity && $is_zero_price ) );
+	}
+
+	/**
 	 * get_levels_data_array.
 	 *
-	 * @version 2.0.0
+	 * @version 4.2.0
 	 * @since   2.0.0
 	 *
 	 * @todo    (dev) rename
@@ -560,10 +703,21 @@ class Alg_WC_Wholesale_Pricing_Core {
 		if ( $type ) {
 			$this->set_product_id_for_formula( $product_id );
 			$role_option_name_addon = $this->get_user_role_option_name_addon();
-			for ( $level = 1; $level <= $this->get_total_levels( $type, $term_or_product_id, $role_option_name_addon ); $level++ ) {
+			$discount_type_key      = '_alg_wc_wholesale_pricing_discount_type';
+			$is_price_directly      = (
+				( 'per_product' === $type && 'price_directly' === get_post_meta( $term_or_product_id, $discount_type_key, true ) ) ||
+				( 'per_term'    === $type && 'price_directly' === get_term_meta( $term_or_product_id, $discount_type_key, true ) )
+			);
+			$total_levels           = $this->get_total_levels( $type, $term_or_product_id, $role_option_name_addon );
+			for ( $level = 1; $level <= $total_levels; $level++ ) {
+				$quantity = $this->get_level_quantity( $type, $level, $term_or_product_id, $role_option_name_addon );
+				$discount = $this->get_level_discount( $type, $level, $term_or_product_id, $role_option_name_addon );
+				if ( ! $this->is_level_filled_in( $quantity, $discount, $is_price_directly ) ) {
+					continue;
+				}
 				$levels_data[] = array(
-					'quantity' => floatval( $this->maybe_process_formula( $this->get_level_quantity( $type, $level, $term_or_product_id, $role_option_name_addon ) ) ),
-					'discount' => floatval( $this->maybe_process_formula( $this->get_level_discount( $type, $level, $term_or_product_id, $role_option_name_addon ) ) ),
+					'quantity' => floatval( $this->maybe_process_formula( $quantity ) ),
+					'discount' => floatval( $this->maybe_process_formula( $discount ) ),
 				);
 			}
 			usort( $levels_data, array( $this, 'sort_levels_data_by_quantity_' . $sort ) );

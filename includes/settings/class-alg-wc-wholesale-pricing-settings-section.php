@@ -75,6 +75,86 @@ class Alg_WC_Wholesale_Pricing_Settings_Section {
 	}
 
 	/**
+	 * get_pro_badge.
+	 *
+	 * Empty in the Pro version.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_pro_badge() {
+		return apply_filters(
+			'alg_wc_wholesale_pricing_settings',
+			' <a class="alg-wc-wh-pr-pro-badge" target="_blank" href="https://wpfactory.com/item/wholesale-pricing-woocommerce/">' .
+				esc_html__( 'Pro', 'wholesale-pricing-woocommerce' ) .
+			'</a>'
+		);
+	}
+
+	/**
+	 * get_pro_atts.
+	 *
+	 * Empty in the Pro version.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_pro_atts() {
+		return apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) );
+	}
+
+	/**
+	 * get_total_levels.
+	 *
+	 * On save: number of levels in the form, i.e., including the new ones.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_total_levels( $role = '' ) {
+		$role_addon = ( '' !== $role ? '_' . $role : '' );
+		if ( doing_action( 'woocommerce_settings_save_alg_wc_wholesale_pricing' ) ) {
+			$posted = Alg_WC_Wholesale_Pricing_Levels_Table::get_posted_number( 'alg_wc_wholesale_pricing_levels_number' . $role_addon, $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checks the nonce before this action.
+			if ( false !== $posted ) {
+				return $posted;
+			}
+		}
+		return alg_wc_wholesale_pricing()->core->get_total_levels( 'all', 0, $role_addon );
+	}
+
+	/**
+	 * get_level_fields.
+	 *
+	 * The settings page shows these fields as one table: see `Alg_WC_Settings_Wholesale_Pricing::output()`.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_level_fields( $level, $role = '' ) {
+		$id_addon = ( '' !== $role ? $role . '_' : '' );
+		$is_text  = ( 'yes' === get_option( 'alg_wc_wholesale_pricing_process_formula', 'no' ) );
+		return array(
+			array(
+				'title'             => __( 'Level', 'wholesale-pricing-woocommerce' ) . ' #' . $level,
+				'desc'              => __( 'Min quantity', 'wholesale-pricing-woocommerce' ),
+				'id'                => 'alg_wc_wholesale_pricing_level_min_qty_' . $id_addon . $level,
+				'default'           => 0,
+				'type'              => ( $is_text ? 'text' : 'number' ),
+				'custom_attributes' => ( $is_text ? '' : array( 'step' => 'any', 'min' => '0' ) ),
+				'alg_wc_wh_pr_level' => 'quantity',
+			),
+			array(
+				'desc'              => __( 'Discount', 'wholesale-pricing-woocommerce' ),
+				'id'                => 'alg_wc_wholesale_pricing_level_discount_' . $id_addon . $level,
+				'default'           => 0,
+				'type'              => ( $is_text ? 'text' : 'number' ),
+				'custom_attributes' => ( $is_text ? '' : array( 'step' => '0.0001' ) ),
+				'alg_wc_wh_pr_level' => 'discount',
+			),
+		);
+	}
+
+	/**
 	 * get_placeholders_desc.
 	 *
 	 * @version 3.6.0

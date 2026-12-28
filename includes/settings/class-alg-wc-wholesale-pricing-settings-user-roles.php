@@ -80,28 +80,16 @@ class Alg_WC_Wholesale_Pricing_Settings_User_Roles extends Alg_WC_Wholesale_Pric
 						'default'  => 1,
 						'type'     => 'number',
 						'custom_attributes' => $this->get_levels_num_custom_atts(),
+						'alg_wc_wh_pr_levels' => array(
+							'qty_name'      => 'alg_wc_wholesale_pricing_level_min_qty_' . $user_role_key . '_{i}',
+							'discount_name' => 'alg_wc_wholesale_pricing_level_discount_' . $user_role_key . '_{i}',
+							'type'          => get_option( 'alg_wc_wholesale_pricing_discount_type', 'percent' ),
+						),
 					),
 				) );
-				for ( $i = 1; $i <= alg_wc_wholesale_pricing()->core->get_total_levels( 'all', 0, '_' . $user_role_key ); $i++ ) {
-					$user_roles_settings = array_merge( $user_roles_settings, array(
-						array(
-							'title'    => __( 'Level', 'wholesale-pricing-woocommerce' ) . ' #' . $i,
-							'desc'     => __( 'Min quantity', 'wholesale-pricing-woocommerce' ),
-							'desc_tip' => __( 'Minimum quantity to apply discount.', 'wholesale-pricing-woocommerce' ),
-							'id'       => 'alg_wc_wholesale_pricing_level_min_qty_' . $user_role_key . '_' . $i,
-							'default'  => 0,
-							'type'     => 'number',
-							'custom_attributes' => array('step' => '1', 'min' => '0', ),
-						),
-						array(
-							'desc'     => __( 'Discount', 'wholesale-pricing-woocommerce' ),
-							'desc_tip' => __( 'To set fee instead of discount - enter negative number.', 'wholesale-pricing-woocommerce' ),
-							'id'       => 'alg_wc_wholesale_pricing_level_discount_' . $user_role_key . '_' . $i,
-							'default'  => 0,
-							'type'     => 'number',
-							'custom_attributes' => array('step' => '0.0001' ),
-						),
-					) );
+				$total_levels = $this->get_total_levels( $user_role_key );
+				for ( $i = 1; $i <= $total_levels; $i++ ) {
+					$user_roles_settings = array_merge( $user_roles_settings, $this->get_level_fields( $i, $user_role_key ) );
 				}
 				$user_roles_settings = array_merge( $user_roles_settings, array(
 					array(

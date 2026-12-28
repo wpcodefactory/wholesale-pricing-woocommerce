@@ -74,40 +74,31 @@ class Alg_WC_Wholesale_Pricing_Settings_General extends Alg_WC_Wholesale_Pricing
 				'checkboxgroup' => 'start',
 			),
 			array(
-				'desc'     => __( 'Per variation', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => __( 'Enable this if you want to set options for each variation of a variable product separately.', 'wholesale-pricing-woocommerce' ) .
-					apply_filters( 'alg_wc_wholesale_pricing_settings', '<br>' . sprintf(
-						'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-							'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Per variation', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'desc_tip' => __( 'Enable this if you want to set options for each variation of a variable product separately.', 'wholesale-pricing-woocommerce' ),
 				'id'       => 'alg_wc_wholesale_pricing_product_children',
 				'default'  => 'no',
 				'type'     => 'checkbox',
 				'checkboxgroup' => 'end',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Per product category', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Enable', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => __( 'This will add new settings fields to each product category edit page.', 'wholesale-pricing-woocommerce' ) .
-					apply_filters( 'alg_wc_wholesale_pricing_settings', '<br>' . sprintf(
-						'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-							'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Enable', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'desc_tip' => __( 'This will add new settings fields to each product category edit page.', 'wholesale-pricing-woocommerce' ),
 				'id'       => 'alg_wc_wholesale_pricing_per_product_cat_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Per product tag', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Enable', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => __( 'This will add new settings fields to each product tag edit page.', 'wholesale-pricing-woocommerce' ) .
-					apply_filters( 'alg_wc_wholesale_pricing_settings', '<br>' . sprintf(
-						'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-							'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Enable', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'desc_tip' => __( 'This will add new settings fields to each product tag edit page.', 'wholesale-pricing-woocommerce' ),
 				'id'       => 'alg_wc_wholesale_pricing_per_product_tag_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'type'     => 'sectionend',
@@ -149,10 +140,21 @@ class Alg_WC_Wholesale_Pricing_Settings_General extends Alg_WC_Wholesale_Pricing
 					'_product_cat' => __( 'Group by product category', 'wholesale-pricing-woocommerce' ) . apply_filters( 'alg_wc_wholesale_pricing_settings', ' [' . __( 'Pro only', 'wholesale-pricing-woocommerce' ) . ']' ),
 					'_product_tag' => __( 'Group by product tag', 'wholesale-pricing-woocommerce' ) . apply_filters( 'alg_wc_wholesale_pricing_settings', ' [' . __( 'Pro only', 'wholesale-pricing-woocommerce' ) . ']' ),
 				),
-				'desc'     => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'For some options (e.g., "%s") you will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin.',
-						__( 'Group by product parent', 'wholesale-pricing-woocommerce' ),
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) )
+				'desc'     => ( '' !== $this->get_pro_badge() ? __( 'Groups', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge() : '' ),
+			),
+			array(
+				'title'    => __( 'Products with more than one category or tag', 'wholesale-pricing-woocommerce' ),
+				'desc_tip' => __( 'Used when you group by product category or tag.', 'wholesale-pricing-woocommerce' ),
+				'desc'     => $this->get_pro_badge(),
+				'id'       => 'alg_wc_wholesale_pricing_group_match',
+				'default'  => ( alg_wc_wholesale_pricing()->core->is_new_store() ? 'any' : 'exact' ),
+				'type'     => 'select',
+				'class'    => 'chosen_select',
+				'options'  => array(
+					'any'   => __( 'Count products that share a category or tag', 'wholesale-pricing-woocommerce' ),
+					'exact' => __( 'Count only products with exactly the same categories or tags', 'wholesale-pricing-woocommerce' ),
+				),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'title'    => __( 'Other cart discounts', 'wholesale-pricing-woocommerce' ),
@@ -160,6 +162,23 @@ class Alg_WC_Wholesale_Pricing_Settings_General extends Alg_WC_Wholesale_Pricing
 				'desc'     => __( 'Enable', 'wholesale-pricing-woocommerce' ),
 				'id'       => 'alg_wc_wholesale_pricing_apply_only_if_no_other_discounts',
 				'default'  => 'no',
+				'type'     => 'checkbox',
+			),
+			array(
+				'title'    => __( 'Products on sale', 'wholesale-pricing-woocommerce' ),
+				'desc_tip' => __( 'Products with a sale price keep it, and get no price by quantity.', 'wholesale-pricing-woocommerce' ),
+				'desc'     => __( 'Skip products on sale', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'id'       => 'alg_wc_wholesale_pricing_skip_sale_products',
+				'default'  => 'no',
+				'type'     => 'checkbox',
+				'custom_attributes' => $this->get_pro_atts(),
+			),
+			array(
+				'title'    => __( 'Prices set by other plugins', 'wholesale-pricing-woocommerce' ),
+				'desc_tip' => __( 'Enable this if another plugin changes the price in the cart, e.g., for product add-ons. The discount is then calculated from that price. If disabled, it is calculated from the normal product price.', 'wholesale-pricing-woocommerce' ),
+				'desc'     => __( 'Keep prices that other plugins set in the cart', 'wholesale-pricing-woocommerce' ),
+				'id'       => 'alg_wc_wholesale_pricing_keep_cart_prices',
+				'default'  => ( alg_wc_wholesale_pricing()->core->is_new_store() ? 'yes' : 'no' ),
 				'type'     => 'checkbox',
 			),
 			array(

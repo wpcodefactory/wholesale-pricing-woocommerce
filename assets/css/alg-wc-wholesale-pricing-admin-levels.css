@@ -1,0 +1,110 @@
+/**
+ * Product Price by Quantity for WooCommerce - Admin Levels CSS
+ *
+ * @version 4.2.0
+ * @since   4.2.0
+ *
+ * @author  WPFactory
+ */
+
+.alg-wc-wh-pr-levels {
+	max-width: 640px;
+}
+
+.alg-wc-wh-pr-levels.is-empty table {
+	display: none;
+}
+
+.alg-wc-wh-pr-levels table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.alg-wc-wh-pr-levels table th,
+.alg-wc-wh-pr-levels table td {
+	width: auto !important;
+	padding: 4px 12px 4px 0 !important;
+	border: 0 !important;
+	background: none !important;
+	font-size: 13px;
+	font-weight: 400;
+	text-align: start;
+	vertical-align: middle;
+}
+
+.alg-wc-wh-pr-levels table th {
+	color: #50575e;
+	line-height: 1.4;
+}
+
+.alg-wc-wh-pr-levels table input[type="number"],
+.alg-wc-wh-pr-levels table input[type="text"] {
+	float: none !important;
+	box-sizing: border-box;
+	width: 100% !important;
+	min-width: 90px;
+	max-width: 100%;
+	margin: 0;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-price {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.alg-wc-wh-pr-levels thead .alg-wc-wh-pr-levels-price {
+	font-weight: 400;
+	white-space: normal;
+}
+
+.alg-wc-wh-pr-levels .has-no-price .alg-wc-wh-pr-levels-price {
+	display: none;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-delete {
+	width: 28px !important;
+	padding-inline-end: 0 !important;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-remove {
+	padding: 4px;
+	color: #646970;
+	text-decoration: none;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-remove:hover,
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-remove:focus {
+	color: #b32d2e;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin: 6px 0 0;
+}
+
+.alg-wc-wh-pr-levels .alg-wc-wh-pr-levels-actions .description {
+	margin: 0;
+	color: #646970;
+	font-style: normal;
+}
+
+@media screen and (max-width: 782px) {
+
+	.alg-wc-wh-pr-levels table th,
+	.alg-wc-wh-pr-levels table td {
+		display: table-cell !important;
+		padding-inline-end: 8px !important;
+	}
+
+	.alg-wc-wh-pr-levels table tr {
+		display: table-row !important;
+	}
+
+	.alg-wc-wh-pr-levels table input[type="number"],
+	.alg-wc-wh-pr-levels table input[type="text"] {
+		min-width: 70px;
+	}
+}

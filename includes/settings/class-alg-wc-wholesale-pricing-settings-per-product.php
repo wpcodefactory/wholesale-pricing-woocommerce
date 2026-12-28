@@ -210,7 +210,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 	 */
 	function display_wholesale_pricing_metabox() {
 		$product_id        = get_the_ID();
-		$options_table     = $this->get_options_table( $product_id, 'widefat striped' );
+		$can_save          = current_user_can( 'manage_woocommerce' );
 		$admin_action_link = $this->get_admin_action_link(
 			'alg_wc_wholesale_pricing_reset',
 			$product_id,
@@ -219,8 +219,17 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 			'p'
 		);
 
+		if ( ! $can_save ) {
+			echo '<p>' . esc_html__( 'Only shop managers and administrators can change these prices.', 'wholesale-pricing-woocommerce' ) . '</p>';
+			echo '<fieldset disabled>';
+			$this->display_options_table( $product_id );
+			echo '</fieldset>';
+			return;
+		}
+
+		$this->display_options_table( $product_id );
 		echo wp_kses(
-			$options_table . $admin_action_link,
+			$admin_action_link,
 			$this->get_allowed_settings_html()
 		);
 		?><input type="hidden" name="alg_wc_wholesale_pricing_save_post" value="alg_wc_wholesale_pricing_save_post"><?php
@@ -228,6 +237,31 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 			'alg_wc_wholesale_pricing_save_post',
 			'_alg_wc_wholesale_pricing_save_post_nonce'
 		);
+	}
+
+	/**
+	 * display_options_table.
+	 *
+	 * Same fields as in `get_options_table()`, but the levels are in a compact table.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function display_options_table( $product_id ) {
+		Alg_WC_Wholesale_Pricing_Levels_Table::enqueue();
+		echo '<table class="widefat striped alg-wc-wh-pr-options">';
+		foreach ( $this->get_product_options( $product_id, true ) as $option ) {
+			if ( isset( $option['level'] ) || ( isset( $option['enabled'] ) && 'no' === $option['enabled'] ) ) {
+				continue;
+			}
+			echo wp_kses( $this->get_option_row( $option, $product_id ), $this->get_allowed_settings_html() );
+			if ( isset( $option['levels_role'] ) ) {
+				echo '<tr><th style="text-align:left;width:25%;">' . esc_html__( 'Levels', 'wholesale-pricing-woocommerce' ) . '</th><td style="width:75%;">';
+				Alg_WC_Wholesale_Pricing_Levels_Table::render( $this->get_levels_table_args( 'product', $option['product_id'], $option['levels_role'] ) );
+				echo '</td></tr>';
+			}
+		}
+		echo '</table>';
 	}
 
 	/**
@@ -333,22 +367,22 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 			return;
 		}
 
+		$this->posted_data = $data;
 		foreach ( $this->get_product_options( $product_id, false ) as $option ) {
 			if ( 'title' === $option['type'] ) {
 				continue;
 			}
 			$is_enabled = ( isset( $option['enabled'] ) && 'no' === $option['enabled'] ) ? false : true;
 			if ( $is_enabled ) {
-				$option_value = (
-					isset( $data[ $option['name'] ] ) ?
-					sanitize_text_field( wp_unslash( $data[ $option['name'] ] ) ) :
-					$option['default']
-				);
 				$_post_id     = ( $option['product_id'] ?? $product_id );
 				$_meta_name   = ( $option['meta_name'] ?? '_' . $option['name'] );
-				update_post_meta( $_post_id, $_meta_name, $option_value );
+				$option_value = $this->get_value_to_save( $option, $option['name'], $data, get_post_meta( $_post_id, $_meta_name, true ) );
+				if ( null !== $option_value ) {
+					update_post_meta( $_post_id, $_meta_name, $option_value );
+				}
 			}
 		}
+		$this->posted_data = array();
 	}
 
 	/**
@@ -400,7 +434,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 				$css = 'min-width:300px;';
 			}
 		} else {
-			$input_ending = ' id="' . $option['name'] . '" name="' . $option['name'] . '" value="' . $option_value . '">';
+			$input_ending = ' id="' . $option['name'] . '" name="' . $option['name'] . '" value="' . esc_attr( $option_value ) . '">';
 			if ( isset( $option['custom_attributes'] ) ) {
 				$input_ending = ' ' . $option['custom_attributes'] . $input_ending;
 			}
@@ -411,6 +445,9 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 		switch ( $option['type'] ) {
 			case 'price':
 				$field_html = '<input style="' . $css . '" class="short wc_input_price" type="number" step="0.0001"' . $input_ending;
+				break;
+			case 'day':
+				$field_html = '<input style="' . $css . '" class="short" type="date"' . $input_ending;
 				break;
 			case 'date':
 				$field_html = '<input style="' . $css . '" class="input-text" display="date" type="text"' . $input_ending;
@@ -447,6 +484,49 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 	}
 
 	/**
+	 * get_option_row.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_option_row( $option, $product_id, $tooltip_type = 'wc' ) {
+		if ( 'title' === $option['type'] ) {
+			$color = ( isset( $option['background-color'] ) ? 'background-color:' . $option['background-color'] . ';' : '' );
+			return '<tr>' .
+				'<th colspan="3" style="text-align:left;font-weight:bold;' . $color . '">' .
+					$option['title'] .
+				'</th>' .
+			'</tr>';
+		} else {
+			return '<tr>' .
+				'<th style="text-align:left;width:25%;">' .
+					$option['title'] .
+					(
+						! empty( $option['tooltip'] ) ?
+						$this->get_tooltip_html( $option['tooltip'], $tooltip_type ) :
+						''
+					) .
+				'</th>' .
+				(
+					! empty( $option['desc'] ) ?
+					'<td style="font-style:italic;width:25%;">' .
+						$option['desc'] .
+					'</td>' :
+					''
+				) .
+				'<td style="width:' . ( ! empty( $option['desc'] ) ? '50' : '75' ) . '%;">' .
+					$this->get_field_html( $option, $product_id ) .
+					(
+						! empty( $option['description'] ) ?
+						'<p>' . $option['description'] . '</p>' :
+						''
+					) .
+				'</td>' .
+			'</tr>';
+		}
+	}
+
+	/**
 	 * get_options_table.
 	 *
 	 * @version 2.2.5
@@ -460,40 +540,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Per_Product extends Alg_WC_Wholesale_Pri
 		foreach ( $this->get_product_options( $product_id, $do_add_variation_title ) as $option ) {
 			$is_enabled = ( isset( $option['enabled'] ) && 'no' === $option['enabled'] ) ? false : true;
 			if ( $is_enabled ) {
-				if ( 'title' === $option['type'] ) {
-					$color = ( isset( $option['background-color'] ) ? 'background-color:' . $option['background-color'] . ';' : '' );
-					$html .= '<tr>' .
-						'<th colspan="3" style="text-align:left;font-weight:bold;' . $color . '">' .
-							$option['title'] .
-						'</th>' .
-					'</tr>';
-				} else {
-					$html .= '<tr>' .
-						'<th style="text-align:left;width:25%;">' .
-							$option['title'] .
-							(
-								! empty( $option['tooltip'] ) ?
-								$this->get_tooltip_html( $option['tooltip'], $tooltip_type ) :
-								''
-							) .
-						'</th>' .
-						(
-							! empty( $option['desc'] ) ?
-							'<td style="font-style:italic;width:25%;">' .
-								$option['desc'] .
-							'</td>' :
-							''
-						) .
-						'<td style="width:' . ( ! empty( $option['desc'] ) ? '50' : '75' ) . '%;">' .
-							$this->get_field_html( $option, $product_id ) .
-							(
-								! empty( $option['description'] ) ?
-								'<p>' . $option['description'] . '</p>' :
-								''
-							) .
-						'</td>' .
-					'</tr>';
-				}
+				$html .= $this->get_option_row( $option, $product_id, $tooltip_type );
 			}
 		}
 		$html .= '</table>';

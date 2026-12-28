@@ -191,8 +191,14 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 			$data_qty[]    = str_replace( array_keys( $placeholders ), $placeholders, $atts['heading_format'] );
 
 			// Discount row
-			$data_discount[]  = ( 'fixed' === get_option( 'alg_wc_wholesale_pricing_discount_type', 'percent' ) )
-				? '-' . wc_price( $price_level['discount'] ) : '-' . $price_level['discount'] . '%';
+			$data_discount[] = $this->maybe_fix_fee_sign(
+				'-' . (
+					'fixed' === get_option( 'alg_wc_wholesale_pricing_discount_type', 'percent' ) ?
+					wc_price( $price_level['discount'] ) :
+					$price_level['discount'] . '%'
+				),
+				$price_level['discount']
+			);
 
 			// Column style
 			$columns_styles[] = 'text-align: center;';
@@ -322,7 +328,11 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 		// General
 		$product    = ( 0 != $atts['product_id'] ? wc_get_product( $atts['product_id'] ) : wc_get_product() );
 		$product_id = $this->get_core()->get_product_id( $product );
-		if ( ! $product_id || ! $this->get_core()->is_enabled( $product_id ) ) {
+		if (
+			! $product_id ||
+			! $this->get_core()->is_enabled( $product_id ) ||
+			! $this->get_core()->is_applicable( $product )
+		) {
 			return '';
 		}
 
@@ -342,6 +352,7 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 		$data_discount_percent_rounded = array();
 		$data_discount_amount          = array();
 		$columns_styles                = array();
+		$shown_levels                  = array();
 		$i = -1;
 		foreach ( $price_levels as $price_level ) {
 			$i++;
@@ -362,6 +373,8 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 			) {
 				continue;
 			}
+
+			$shown_levels[] = $price_level['quantity'];
 
 			// Discount type
 			$discount_type = $this->get_core()->get_discount_type( $product_id, $price_level['quantity'] );
@@ -424,15 +437,15 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 
 			// Percent rows
 			if ( 'yes' === $atts['add_percent_row'] ) {
-				$data_discount_percent[] = str_replace( array_keys( $placeholders ), $placeholders, $atts['percent_row_format'] );
+				$data_discount_percent[] = $this->maybe_fix_fee_sign( str_replace( array_keys( $placeholders ), $placeholders, $atts['percent_row_format'] ), $discount_percent );
 			}
 			if ( 'yes' === $atts['add_percent_row_rounded'] ) {
-				$data_discount_percent_rounded[] = str_replace( array_keys( $placeholders ), $placeholders, $atts['percent_row_format_rounded'] );
+				$data_discount_percent_rounded[] = $this->maybe_fix_fee_sign( str_replace( array_keys( $placeholders ), $placeholders, $atts['percent_row_format_rounded'] ), $discount_percent );
 			}
 
 			// Discount row
 			if ( 'yes' === $atts['add_discount_row'] ) {
-				$data_discount_amount[] = str_replace( array_keys( $placeholders ), $placeholders, $atts['discount_row_format'] );
+				$data_discount_amount[] = $this->maybe_fix_fee_sign( str_replace( array_keys( $placeholders ), $placeholders, $atts['discount_row_format'] ), $discount_amount );
 			}
 
 			// Column style
@@ -505,6 +518,7 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 								$atts['table_heading_type'] :
 								$atts['table_format']
 							),
+							'table_attributes'   => apply_filters( 'alg_wc_product_ppq_table_attributes', array(), $shown_levels, $atts, $product ),
 						)
 					),
 					$this->get_allowed_shortcodes_html()
@@ -623,6 +637,10 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 			}
 		}
 
+		if ( ! $this->get_core()->is_applicable( $product ) ) {
+			return '';
+		}
+
 		// Data
 		$price_levels = $this->get_core()->get_levels_data( $product_id, false, 'asc' );
 		$level_num    = ( 'last' === $atts['level_num'] ? count( $price_levels ) : $atts['level_num'] ) - 1;
@@ -702,25 +720,8 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 				$max          = ( $max_product ? $price_func( $max_product ) : false );
 				$min_original = $min;
 				$max_original = $max;
-				switch ( $discount_type ) {
-
-					case 'price_directly':
-						$min  = ( $min_product ? $price_func( $min_product, array( 'price' => $discount ) ) : false );
-						$max  = ( $max_product ? $price_func( $max_product, array( 'price' => $discount ) ) : false );
-						break;
-
-					case 'fixed':
-						$min  = ( $min_product ? $price_func( $min_product, array( 'price' => ( $min_product->get_price() - $discount ) ) ) : false );
-						$max  = ( $max_product ? $price_func( $max_product, array( 'price' => ( $max_product->get_price() - $discount ) ) ) : false );
-						break;
-
-					default: // 'percent'
-						$coef = 1.0 - ( $discount / 100.0 );
-						$min  = $min * $coef;
-						$max  = $max * $coef;
-						break;
-
-				}
+				$min          = ( $min_product ? $price_func( $min_product, array( 'price' => $this->get_level_price( $min_product, $discount, $discount_type ) ) ) : false );
+				$max          = ( $max_product ? $price_func( $max_product, array( 'price' => $this->get_level_price( $max_product, $discount, $discount_type ) ) ) : false );
 				$price                = $this->format_price_range( $min,                 $max,                 $do_hide_currency );
 				$price_original       = $this->format_price_range( $min_original,        $max_original,        $do_hide_currency );
 				$price_total          = $this->format_price_range( $min          * $qty, $max          * $qty, $do_hide_currency );
@@ -731,22 +732,7 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 				// Simple etc.
 				$_price          = $price_func( $product );
 				$_price_original = $_price;
-				switch ( $discount_type ) {
-
-					case 'price_directly':
-						$_price = $price_func( $product, array( 'price' => $discount ) );
-						break;
-
-					case 'fixed':
-						$_price = $price_func( $product, array( 'price' => ( $product->get_price() - $discount ) ) );
-						break;
-
-					default: // 'percent'
-						$coef   = 1.0 - ( $discount / 100.0 );
-						$_price = $_price * $coef;
-						break;
-
-				}
+				$_price          = $price_func( $product, array( 'price' => $this->get_level_price( $product, $discount, $discount_type ) ) );
 				$price                = $this->format_price( $_price,                 $do_hide_currency );
 				$price_original       = $this->format_price( $_price_original,        $do_hide_currency );
 				$price_total          = $this->format_price( $_price          * $qty, $do_hide_currency );
@@ -787,13 +773,45 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 	}
 
 	/**
+	 * get_level_price.
+	 *
+	 * Same price as in the cart, i.e., with the same rounding.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_level_price( $product, $discount, $discount_type ) {
+		$price = $product->get_price();
+		return $this->get_core()->get_rounded_price(
+			$this->get_core()->get_level_price(
+				$price,
+				$discount,
+				( in_array( $discount_type, array( 'price_directly', 'fixed' ), true ) ? $discount_type : 'percent' )
+			),
+			$price
+		);
+	}
+
+	/**
+	 * maybe_fix_fee_sign.
+	 *
+	 * A negative discount is a fee: "+5%" instead of "--5%".
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function maybe_fix_fee_sign( $html, $discount ) {
+		return ( $discount < 0 ? preg_replace( '/^-((?:\s|<[^>]*>)*)-/', '+$1', $html ) : $html );
+	}
+
+	/**
 	 * format_price.
 	 *
 	 * @version 2.2.0
 	 * @since   2.2.0
 	 */
 	function format_price( $price, $do_hide_currency ) {
-		return ( $do_hide_currency ? $price : wc_price( $price ) );
+		return ( $do_hide_currency ? round( (float) $price, wc_get_price_decimals() ) : wc_price( $price ) );
 	}
 
 	/**
@@ -829,7 +847,13 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 			'table_heading_type' => 'horizontal',
 			'columns_classes'    => array(),
 			'columns_styles'     => array(),
+			'table_attributes'   => array(),
 		), $args );
+
+		$table_attributes = '';
+		foreach ( $args['table_attributes'] as $name => $value ) {
+			$table_attributes .= ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
 
 		$args['table_class'] = (
 			'' == $args['table_class'] ?
@@ -895,7 +919,7 @@ class Alg_WC_Wholesale_Pricing_Shortcodes {
 		return (
 			! empty( $rows ) ?
 			(
-				'<table' . $args['table_class'] . $args['table_style'] . '>' .
+				'<table' . $args['table_class'] . $args['table_style'] . $table_attributes . '>' .
 					'<tbody>' .
 						$rows .
 					'</tbody>' .

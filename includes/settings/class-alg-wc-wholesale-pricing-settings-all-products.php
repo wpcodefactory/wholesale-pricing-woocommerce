@@ -40,8 +40,6 @@ class Alg_WC_Wholesale_Pricing_Settings_All_Products extends Alg_WC_Wholesale_Pr
 	function get_settings() {
 
 		// Levels
-		$do_process_formula = ( 'yes' === get_option( 'alg_wc_wholesale_pricing_process_formula', 'no' ) );
-		$option_type        = ( ! $do_process_formula ? 'number' : 'text' );
 		$levels_settings = array(
 			array(
 				'title' => __( 'All Products', 'wholesale-pricing-woocommerce' ),
@@ -78,42 +76,34 @@ class Alg_WC_Wholesale_Pricing_Settings_All_Products extends Alg_WC_Wholesale_Pr
 				'default'           => 1,
 				'type'              => 'number',
 				'custom_attributes' => $this->get_levels_num_custom_atts(),
+				'alg_wc_wh_pr_levels' => array(
+					'qty_name'      => 'alg_wc_wholesale_pricing_level_min_qty_{i}',
+					'discount_name' => 'alg_wc_wholesale_pricing_level_discount_{i}',
+					'type_id'       => 'alg_wc_wholesale_pricing_discount_type',
+				),
 			),
 		);
-		for ( $i = 1; $i <= alg_wc_wholesale_pricing()->core->get_total_levels( 'all' ); $i++ ) {
-			$levels_settings = array_merge( $levels_settings, array(
-				array(
-					'title'             => __( 'Level', 'wholesale-pricing-woocommerce' ) . ' #' . $i,
-					'desc_tip'          => __( 'Minimum quantity to apply discount.', 'wholesale-pricing-woocommerce' ),
-					'desc'              => __( 'Min quantity', 'wholesale-pricing-woocommerce' ) .
-						( ! $do_process_formula ? '' : '<br>' . sprintf(
-							/* Translators: %s: Shortcode example. */
-							__( 'E.g.: %s', 'wholesale-pricing-woocommerce' ),
-							'<code>10+[alg_wc_ppq_product_meta key="your_custom_qty_field_key"]</code>'
-						) ),
-					'id'                => 'alg_wc_wholesale_pricing_level_min_qty_' . $i,
-					'default'           => 0,
-					'type'              => $option_type,
-					'css'               => ( ! $do_process_formula ? '' : 'width:100%;' ),
-					'custom_attributes' => ( ! $do_process_formula ? array( 'step' => '1', 'min' => '0' ) : '' ),
-				),
-				array(
-					'desc_tip'          => __( 'To set fee instead of discount - enter negative number.', 'wholesale-pricing-woocommerce' ),
-					'desc'              => __( 'Discount', 'wholesale-pricing-woocommerce' ) .
-						( ! $do_process_formula ? '' : '<br>' . sprintf(
-							/* Translators: %s: Shortcode example. */
-							__( 'E.g.: %s', 'wholesale-pricing-woocommerce' ),
-							'<code>[alg_wc_ppq_product_meta key="_price"]+[alg_wc_ppq_product_meta key="your_custom_discount_field_key"]</code>'
-						) ),
-					'id'                => 'alg_wc_wholesale_pricing_level_discount_' . $i,
-					'default'           => 0,
-					'type'              => $option_type,
-					'css'               => ( ! $do_process_formula ? '' : 'width:100%;' ),
-					'custom_attributes' => ( ! $do_process_formula ? array( 'step' => '0.0001' ) : '' ),
-				),
-			) );
+		$total_levels = $this->get_total_levels();
+		for ( $i = 1; $i <= $total_levels; $i++ ) {
+			$levels_settings = array_merge( $levels_settings, $this->get_level_fields( $i ) );
 		}
 		$levels_settings = array_merge( $levels_settings, array(
+			array(
+				'title'             => __( 'Start date', 'wholesale-pricing-woocommerce' ),
+				'desc'              => __( 'First day of these levels. Leave empty to start now.', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'id'                => 'alg_wc_wholesale_pricing_start_date',
+				'default'           => '',
+				'type'              => 'date',
+				'custom_attributes' => $this->get_pro_atts(),
+			),
+			array(
+				'title'             => __( 'End date', 'wholesale-pricing-woocommerce' ),
+				'desc'              => __( 'Last day of these levels. Leave empty for no end.', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'id'                => 'alg_wc_wholesale_pricing_end_date',
+				'default'           => '',
+				'type'              => 'date',
+				'custom_attributes' => $this->get_pro_atts(),
+			),
 			array(
 				'type' => 'sectionend',
 				'id'   => 'alg_wc_wholesale_pricing_level_options',

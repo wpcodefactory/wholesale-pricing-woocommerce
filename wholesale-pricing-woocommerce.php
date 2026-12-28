@@ -9,6 +9,7 @@
  * Text Domain: wholesale-pricing-woocommerce
  * Domain Path: /langs
  * Requires at least: 4.4
+ * Requires PHP: 7.4
  * WC tested up to: 11.4
  * Requires Plugins: woocommerce
  * License: GNU General Public License v3.0

@@ -15,6 +15,14 @@ if ( ! class_exists( 'Alg_WC_Wholesale_Pricing_Settings_Reports' ) ) :
 class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing_Settings_Section {
 
 	/**
+	 * PER_PAGE.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	const PER_PAGE = 100;
+
+	/**
 	 * Constructor.
 	 *
 	 * @version 4.1.0
@@ -48,17 +56,22 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 	 */
 	function get_report( $type ) {
 		$items = array();
+		$pages = 1;
+		$page  = ( isset( $_GET['report_page'] ) ? max( 1, absint( $_GET['report_page'] ) ) : 1 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		// Get items
 		switch ( $type ) {
 			case 'product':
 				$types           = array_merge( array_keys( wc_get_product_types() ), array( 'variation' ) );
-				$items           = wc_get_products( array( 'limit' => -1, 'type' => $types, 'orderby' => 'ID', 'order' => 'ASC' ) );
+				$result          = wc_get_products( array( 'limit' => self::PER_PAGE, 'page' => $page, 'paginate' => true, 'type' => $types, 'orderby' => 'ID', 'order' => 'ASC' ) );
+				$items           = $result->products;
+				$pages           = (int) $result->max_num_pages;
 				$term_or_product = 'product';
 				$get_func        = 'get_post_meta';
 				break;
 			case 'product_cat':
 			case 'product_tag':
-				$items           = get_terms( array( 'taxonomy' => $type, 'hide_empty' => false, 'orderby' => 'term_id', 'order' => 'ASC' ) );
+				$items           = get_terms( array( 'taxonomy' => $type, 'hide_empty' => false, 'orderby' => 'term_id', 'order' => 'ASC', 'number' => self::PER_PAGE, 'offset' => ( $page - 1 ) * self::PER_PAGE ) );
+				$pages           = (int) ceil( (int) wp_count_terms( array( 'taxonomy' => $type, 'hide_empty' => false ) ) / self::PER_PAGE );
 				$term_or_product = 'term';
 				$get_func        = 'get_term_meta';
 				break;
@@ -72,7 +85,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 			require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-wholesale-pricing-settings-per-item.php';
 			$columns = array( '___#', '__item_id', '__item_title' );
 			$data    = array();
-			$i       = 1;
+			$i       = ( $page - 1 ) * self::PER_PAGE + 1;
 			foreach ( $items as $item ) {
 				$row = array();
 				// Prepare data
@@ -82,7 +95,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 					$view_url  = get_term_link( $item_id );
 					$edit_url  = admin_url( 'term.php?taxonomy=' . $type . '&tag_ID=' . $item_id . '&post_type=product' );
 					$_item_id  = '<a target="_blank" href="' . $edit_url . '">' . $item_id . '</a>';
-					$_title    = '<a target="_blank" href="' . $view_url . '">' . $title . '</a>';
+					$_title    = '<a target="_blank" href="' . $view_url . '">' . esc_html( $title ) . '</a>';
 				} else {
 					$parent_id = $item->get_parent_id();
 					$item_id   = $item->get_id();
@@ -90,7 +103,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 					$view_url  = get_permalink( $item_id );
 					$edit_url  = admin_url( 'post.php?post=' . ( 0 != $parent_id ? $parent_id : $item_id ) . '&action=edit' );
 					$_item_id  = '<a target="_blank" href="' . $edit_url . '">' . $item_id . '</a>';
-					$_title    = ( 0 != $parent_id ? ' > ' : '' ) . '<a target="_blank" href="' . $view_url . '">' . $title . '</a>' .
+					$_title    = ( 0 != $parent_id ? ' > ' : '' ) . '<a target="_blank" href="' . $view_url . '">' . esc_html( $title ) . '</a>' .
 						( 'publish' != ( $status = $item->get_status() ) ? " ({$status})" : '' );
 				}
 				// Item nr, ID & title
@@ -102,7 +115,7 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 				foreach ( $settings->get_options( $term_or_product, $item_id ) as $option ) {
 					if ( isset( $option['meta_name'] ) ) {
 						$key = $option['meta_name'];
-						$row[ $key ] = $get_func( $item_id, $key, true );
+						$row[ $key ] = esc_html( $get_func( $item_id, $key, true ) );
 						// Save column
 						if ( ! in_array( $key, $columns ) ) {
 							$columns[] = $key;
@@ -127,11 +140,32 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 					implode( '</th><th>', array_map( 'ucfirst', str_replace( array( '_alg_wc_wholesale_pricing_', '__', '_' ), array( '', '', ' ' ), $columns ) ) ) .
 				'</th></tr>';
 			// Final table
-			return '<table class="widefat striped">' .
+			return '<div class="alg-wc-wh-pr-report"><table class="widefat striped">' .
 					'<thead>' . $header . '</thead>' .
 					'<tbody>' . implode( $table ) . '</tbody>' .
-				'</table>';
+				'</table></div>' .
+				$this->get_pagination( $type, $page, $pages );
 		}
+	}
+
+	/**
+	 * get_pagination.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_pagination( $type, $page, $pages ) {
+		if ( $pages < 2 ) {
+			return '';
+		}
+		return '<p class="alg-wc-wh-pr-report-pages">' .
+			paginate_links( array(
+				'base'    => admin_url( 'admin.php?page=wc-settings&tab=alg_wc_wholesale_pricing&section=reports&report=' . $type . '%_%' ),
+				'format'  => '&report_page=%#%',
+				'current' => $page,
+				'total'   => $pages,
+			) ) .
+		'</p>';
 	}
 
 	/**
@@ -173,12 +207,19 @@ class Alg_WC_Wholesale_Pricing_Settings_Reports extends Alg_WC_Wholesale_Pricing
 		$GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 		// Menu
-		$url  = 'admin.php?page=wc-settings&tab=alg_wc_wholesale_pricing&section=reports&report=';
-		$menu = '<p>' . implode( ' | ', array(
-				'<a href="' . admin_url( $url . 'product' )     . '">' . __( 'Products', 'wholesale-pricing-woocommerce' )           . '</a>',
-				'<a href="' . admin_url( $url . 'product_cat' ) . '">' . __( 'Product categories', 'wholesale-pricing-woocommerce' ) . '</a>',
-				'<a href="' . admin_url( $url . 'product_tag' ) . '">' . __( 'Product tags', 'wholesale-pricing-woocommerce' )       . '</a>',
-			) ) . '</p>';
+		$url     = 'admin.php?page=wc-settings&tab=alg_wc_wholesale_pricing&section=reports&report=';
+		$current = ( isset( $_REQUEST['report'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['report'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$links   = array();
+		foreach (
+			array(
+				'product'     => __( 'Products', 'wholesale-pricing-woocommerce' ),
+				'product_cat' => __( 'Product categories', 'wholesale-pricing-woocommerce' ),
+				'product_tag' => __( 'Product tags', 'wholesale-pricing-woocommerce' ),
+			) as $type => $title
+		) {
+			$links[] = '<a class="button' . ( $type === $current ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( $url . $type ) ) . '">' . esc_html( $title ) . '</a>';
+		}
+		$menu = '<p>' . implode( ' ', $links ) . '</p>';
 
 		// Report
 		if ( isset( $_REQUEST['report'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended

@@ -116,14 +116,11 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 			),
 			array(
 				'title'    => __( 'Item subtotal', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_show_info_on_cart_subtotal',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc'     => __( 'Template', 'wholesale-pricing-woocommerce' ),
@@ -138,6 +135,20 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 				'css'      => 'width:100%;',
 			),
 			array(
+				'title'    => __( 'Next level', 'wholesale-pricing-woocommerce' ),
+				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ),
+				'desc_tip' => __( 'Tells customers how many more pieces they need for a lower price. Works in the Cart and Checkout blocks too.', 'wholesale-pricing-woocommerce' ),
+				'id'       => 'alg_wc_wholesale_pricing_cart_next_level_enabled',
+				'default'  => 'no',
+				'type'     => 'checkbox',
+			),
+			array(
+				'desc'     => $this->get_placeholders_desc( array( '%add_qty%', '%next_qty%', '%next_price%' ) ),
+				'id'       => 'alg_wc_wholesale_pricing_cart_next_level_template',
+				'default'  => alg_wc_wholesale_pricing()->core->frontend->get_next_level_template_default(),
+				'type'     => 'text',
+			),
+			array(
 				'type'     => 'sectionend',
 				'id'       => 'alg_wc_wholesale_pricing_info_cart_options',
 			),
@@ -150,19 +161,20 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 			),
 			array(
 				'title'    => __( 'Cart & checkout totals', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_info_cart_totals_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc'     => __( 'Template', 'wholesale-pricing-woocommerce' ),
 				'id'       => 'alg_wc_wholesale_pricing_info_cart_totals_template',
-				'default'  => '<tr class="wholesale-pricing-total-discount"><th>Discount</th><td data-title="Discount">%total_cart_discount%</td></tr>',
+				'default'  => sprintf(
+					'<tr class="wholesale-pricing-total-discount"><th>%1$s</th><td data-title="%1$s">%2$s</td></tr>',
+					__( 'Discount', 'wholesale-pricing-woocommerce' ),
+					'%total_cart_discount%'
+				),
 				'type'     => 'textarea',
 				'css'      => 'width:100%;',
 			),
@@ -202,14 +214,11 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 			),
 			array(
 				'title'    => __( 'Single product page', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_show_info_on_single_product_page',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc'     => __( 'Position', 'wholesale-pricing-woocommerce' ),
@@ -288,15 +297,21 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 				'type'     => 'checkbox',
 			),
 			array(
+				'title'    => __( 'Clickable levels', 'wholesale-pricing-woocommerce' ),
+				'desc'     => __( 'Set the quantity when a customer clicks a level', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
+				'desc_tip' => __( 'The level for the chosen quantity is marked in the table. For the single product page.', 'wholesale-pricing-woocommerce' ),
+				'id'       => 'alg_wc_wholesale_pricing_clickable_table',
+				'default'  => 'no',
+				'type'     => 'checkbox',
+				'custom_attributes' => $this->get_pro_atts(),
+			),
+			array(
 				'title'    => __( 'Shop page', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Show', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_show_info_loop',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc'     => __( 'Position', 'wholesale-pricing-woocommerce' ),
@@ -350,14 +365,11 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 			),
 			array(
 				'title'    => __( 'Single product page', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Replace', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Replace', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_replace_price_on_single_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc_tip' => __( 'Template for single product pages.', 'wholesale-pricing-woocommerce' ) . '<br><br>' .
@@ -370,14 +382,11 @@ class Alg_WC_Wholesale_Pricing_Settings_Info extends Alg_WC_Wholesale_Pricing_Se
 			),
 			array(
 				'title'    => __( 'Shop page', 'wholesale-pricing-woocommerce' ),
-				'desc'     => __( 'Replace', 'wholesale-pricing-woocommerce' ),
-				'desc_tip' => apply_filters( 'alg_wc_wholesale_pricing_settings', sprintf(
-					'You will need <a target="_blank" href="%s">Price by Quantity & Bulk Quantity Discounts for WooCommerce Pro</a> plugin to enable this option.',
-						'https://wpfactory.com/item/wholesale-pricing-woocommerce/' ) ),
+				'desc'     => __( 'Replace', 'wholesale-pricing-woocommerce' ) . $this->get_pro_badge(),
 				'id'       => 'alg_wc_wholesale_pricing_replace_price_on_loop_enabled',
 				'default'  => 'no',
 				'type'     => 'checkbox',
-				'custom_attributes' => apply_filters( 'alg_wc_wholesale_pricing_settings', array( 'disabled' => 'disabled' ) ),
+				'custom_attributes' => $this->get_pro_atts(),
 			),
 			array(
 				'desc_tip' => __( 'Template for shop pages.', 'wholesale-pricing-woocommerce' ) . '<br><br>' .

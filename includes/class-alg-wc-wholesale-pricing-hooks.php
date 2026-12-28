@@ -57,6 +57,23 @@ class Alg_WC_Wholesale_Pricing_Hooks {
 			PHP_INT_MAX,
 			3
 		);
+		add_action(
+			'woocommerce_store_api_checkout_order_processed',
+			array( $this, 'set_order_item_subtotals_blocks' ),
+			PHP_INT_MAX
+		);
+	}
+
+	/**
+	 * set_order_item_subtotals_blocks.
+	 *
+	 * Checkout block.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function set_order_item_subtotals_blocks( $order ) {
+		$this->set_order_item_subtotals( $order->get_id(), array(), $order );
 	}
 
 	/**
@@ -162,12 +179,13 @@ class Alg_WC_Wholesale_Pricing_Hooks {
 			if ( isset( $cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_old'] ) ) {
 				unset( $cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_old'] );
 			}
+			if ( isset( $cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_base'] ) ) {
+				unset( $cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_base'] );
+			}
 
 			// If other discount was applied in cart...
-			if ( 'yes' === get_option( 'alg_wc_wholesale_pricing_apply_only_if_no_other_discounts', 'no' ) ) {
-				if ( $cart->get_total_discount() > 0 || sizeof( $cart->applied_coupons ) > 0 ) {
-					continue;
-				}
+			if ( $this->get_core()->is_blocked_by_other_discounts( $cart ) ) {
+				continue;
 			}
 
 			// Product Bundles for WooCommerce compatibility
@@ -192,19 +210,34 @@ class Alg_WC_Wholesale_Pricing_Hooks {
 					$cart->cart_contents[ $item_key ]
 				);
 				$product     = wc_get_product( $_product_id );
+				if ( ! $product || ! $this->get_core()->is_applicable( $product ) ) {
+					continue;
+				}
 				$price       = $product->get_price();
-				$price_old   = wc_get_price_to_display( $product ); // used for display only
+				$price_extra = 0; // Added in the cart by another plugin
+				if ( $this->get_core()->do_keep_cart_prices() ) {
+					$cart_price = $product_data->get_price();
+					if ( is_numeric( $cart_price ) && is_numeric( $price ) && $cart_price != $price ) {
+						$price_extra = $cart_price - $price;
+						$price       = $cart_price;
+					}
+				}
+				$price_old   = wc_get_price_to_display( $product, array( 'price' => $price ) ); // used for display only
 
 				// Maybe set wholesale price
 				if ( ( $quantity = $this->get_core()->get_total_quantity( $cart, $item ) ) > 0 ) {
 					$wholesale_price = $this->get_core()->get_wholesale_price( $price, $quantity, $product_id );
+					if (
+						0 != $price_extra &&
+						$wholesale_price != $price &&
+						'price_directly' === $this->get_core()->get_discount_type( $product_id, $quantity )
+					) {
+						$wholesale_price = max( 0, $wholesale_price + $price_extra );
+					}
 					if ( $wholesale_price != $price ) {
 
 						// Setting wholesale price
-						$alg_wc_wholesale_pricing = ( 'yes' === get_option( 'alg_wc_wholesale_pricing_round', 'yes' ) ?
-							round( $wholesale_price, get_option( 'woocommerce_price_num_decimals', 2 ) ) :
-							$wholesale_price
-						);
+						$alg_wc_wholesale_pricing = $this->get_core()->get_rounded_price( $wholesale_price, $price );
 						$alg_wc_wholesale_pricing = apply_filters(
 							'alg_wc_product_wholesale_pricing',
 							$alg_wc_wholesale_pricing,
@@ -219,6 +252,7 @@ class Alg_WC_Wholesale_Pricing_Hooks {
 						);
 						$cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing']       = $alg_wc_wholesale_pricing;
 						$cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_old']   = $price_old;
+						$cart->cart_contents[ $item_key ]['alg_wc_wholesale_pricing_base']  = $price; // same tax basis as the new price
 
 					}
 				}

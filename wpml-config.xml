@@ -4,6 +4,7 @@
 		<key name="alg_wc_wholesale_pricing_price_by_qty_display_template_zero"/>
 		<key name="alg_wc_wholesale_pricing_show_info_on_cart_format"/>
 		<key name="alg_wc_wholesale_pricing_show_info_on_cart_format_subtotal"/>
+		<key name="alg_wc_wholesale_pricing_cart_next_level_template"/>
 		<key name="alg_wc_wholesale_pricing_info_cart_totals_template"/>
 		<key name="alg_wc_wholesale_pricing_info_on_single_product"/>
 		<key name="alg_wc_wholesale_pricing_info_on_single_product_variable"/>

@@ -40,6 +40,24 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 			);
 		}
 
+		// Cart and Checkout blocks: Item price
+		add_filter(
+			'woocommerce_get_item_data',
+			array( $this, 'add_discount_info_to_blocks' ),
+			PHP_INT_MAX,
+			2
+		);
+
+		// Cart items: Next level
+		if ( 'yes' === get_option( 'alg_wc_wholesale_pricing_cart_next_level_enabled', 'no' ) ) {
+			add_filter(
+				'woocommerce_get_item_data',
+				array( $this, 'add_next_level_to_cart' ),
+				PHP_INT_MAX,
+				2
+			);
+		}
+
 		// Price display by quantity
 		if ( 'yes' === get_option( 'alg_wc_wholesale_pricing_price_by_qty_display_enabled', 'no' ) ) {
 			// AJAX
@@ -100,15 +118,19 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 			$product     = wc_get_product( $_product_id );
 			$product_id  = $this->get_core()->get_product_id( $product );
 
-			if ( $product_id ) {
+			if ( $product_id && $this->is_product_visible( $product ) ) {
 
 				// Get placeholders
+				$level_quantity   = $this->get_core()->get_page_quantity( $quantity, $product );
 				$discount         = (
-					$this->get_core()->is_enabled( $product_id ) ?
-					$this->get_core()->get_discount_by_quantity( $quantity, $product_id ) :
-					0
+					$this->get_core()->is_enabled( $product_id ) && $this->get_core()->is_applicable( $product ) ?
+					$this->get_core()->get_discount_by_quantity( $level_quantity, $product_id ) :
+					false
 				);
-				$discount_type    = $this->get_core()->get_discount_type( $product_id, $quantity );
+				$discount_type    = $this->get_core()->get_discount_type( $product_id, $level_quantity );
+				$price            = $product->get_price();
+				$new_price        = $price;
+				$level_price      = $price;
 				$old_price_single = $this->get_core()->maybe_convert_currency(
 					wc_get_price_to_display( $product ),
 					$discount_type
@@ -117,24 +139,13 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 
 					$discount = $this->get_core()->maybe_convert_currency( $discount, $discount_type );
 
-					switch ( $discount_type ) {
-
-						case 'price_directly':
-							$new_price_single = wc_get_price_to_display( $product, array( 'price' => $discount ) );
-							break;
-
-						case 'percent':
-							$new_price_single = wc_get_price_to_display( $product ) * ( 1 - $discount / 100 );
-							break;
-
-						default: // 'fixed'
-							$new_price_single = (
-								$this->get_core()->maybe_convert_currency( $product->get_price(), $discount_type ) - $discount
-							);
-							$new_price_single = wc_get_price_to_display( $product, array( 'price' => $new_price_single ) );
-							break;
-
+					if ( 'fixed' === $discount_type ) {
+						$price = $this->get_core()->maybe_convert_currency( $price, $discount_type );
 					}
+					$level_price      = $this->get_core()->get_level_price( $price, $discount, $discount_type );
+					$new_price        = $this->get_core()->get_rounded_price( $level_price, $price );
+					$new_price_single = wc_get_price_to_display( $product, array( 'price' => $new_price ) );
+
 				} else {
 					$new_price_single = $old_price_single;
 				}
@@ -144,7 +155,10 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 					'discount'         => $discount,
 					'discount_type'    => $discount_type,
 					'quantity'         => $quantity,
-					'total_quantity'   => false,
+					'total_quantity'   => ( $level_quantity != $quantity ? $level_quantity : false ),
+					'old_price'        => $price,
+					'new_price'        => $new_price,
+					'level_price'      => $level_price,
 					'product'          => $product,
 					'currency'         => $this->get_core()->get_client_currency(),
 				) );
@@ -309,13 +323,16 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 			'total_quantity' => false,
 			'product'        => false,
 			'currency'       => '',
+			'old_price'      => $args['old_price_single'], // as saved in the product, i.e., before the tax display settings
+			'new_price'      => $args['new_price_single'], // as saved in the product, i.e., before the tax display settings
 		), $args );
+		$level_price = ( isset( $args['level_price'] ) ? $args['level_price'] : $args['new_price'] ); // before rounding
 
 		// Vars
 		$discount_single = ( $args['old_price_single'] - $args['new_price_single'] );
 		$discount_percent = (
-			0 != $args['old_price_single'] ?
-			round( ( $discount_single / $args['old_price_single'] * 100 ), 2 ) :
+			is_numeric( $args['old_price'] ) && 0 != $args['old_price'] ?
+			round( ( ( $args['old_price'] - $level_price ) / $args['old_price'] * 100 ), 2 ) :
 			0
 		);
 		$total_quantity = (
@@ -388,7 +405,7 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 						$func(
 							$args['product'],
 							array(
-								'price'    => $args['old_price_single'],
+								'price'    => $args['old_price'],
 								'qty'      => 1,
 								'currency' => $args['currency'],
 							)
@@ -398,7 +415,7 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 						$func(
 							$args['product'],
 							array(
-								'price'    => $args['old_price_single'],
+								'price'    => $args['old_price'],
 								'qty'      => $args['quantity'],
 								'currency' => $args['currency'],
 							)
@@ -408,7 +425,7 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 						$func(
 							$args['product'],
 							array(
-								'price'    => $args['new_price_single'],
+								'price'    => $args['new_price'],
 								'qty'      => 1,
 								'currency' => $args['currency'],
 							)
@@ -418,7 +435,7 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 						$func(
 							$args['product'],
 							array(
-								'price'    => $args['new_price_single'],
+								'price'    => $args['new_price'],
 								'qty'      => $args['quantity'],
 								'currency' => $args['currency'],
 							)
@@ -460,6 +477,194 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 	}
 
 	/**
+	 * is_product_visible.
+	 *
+	 * Visitors may only ask for prices of products they can see.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_product_visible( $product ) {
+		$post_id = ( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() );
+		return (
+			(
+				'publish' === get_post_status( $post_id ) ||
+				current_user_can( 'read_post', $post_id )
+			) &&
+			! post_password_required( $post_id )
+		);
+	}
+
+	/**
+	 * get_cart_item_prices.
+	 *
+	 * Prices of one piece before and after the discount, both with the tax display setting of the cart.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 *
+	 * @return  array|false
+	 */
+	function get_cart_item_prices( $cart_item ) {
+		if (
+			! isset( $cart_item['alg_wc_wholesale_pricing'], $cart_item['alg_wc_wholesale_pricing_base'] ) ||
+			empty( $cart_item['data'] ) ||
+			$cart_item['alg_wc_wholesale_pricing_base'] == $cart_item['alg_wc_wholesale_pricing']
+		) {
+			return false;
+		}
+		$func = ( WC()->cart->display_prices_including_tax() ? 'wc_get_price_including_tax' : 'wc_get_price_excluding_tax' );
+		return array(
+			'old'      => $func( $cart_item['data'], array( 'price' => $cart_item['alg_wc_wholesale_pricing_base'] ) ),
+			'new'      => $func( $cart_item['data'], array( 'price' => $cart_item['alg_wc_wholesale_pricing'] ) ),
+			'old_base' => $cart_item['alg_wc_wholesale_pricing_base'],
+			'new_base' => $cart_item['alg_wc_wholesale_pricing'],
+		);
+	}
+
+	/**
+	 * is_store_api_call.
+	 *
+	 * Is WooCommerce preparing cart items for the blocks? The page itself may ask for them too, not only a REST request.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function is_store_api_call() {
+		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 10 ) as $call ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+			if ( isset( $call['class'] ) && false !== strpos( $call['class'], 'StoreApi' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * get_plain_price.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_plain_price( $price ) {
+		return html_entity_decode( wp_strip_all_tags( wc_price( $price ) ), ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
+	 * add_discount_info_to_blocks.
+	 *
+	 * The classic cart shows the discount next to the price: see `add_discount_info_to_cart_page()`.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function add_discount_info_to_blocks( $item_data, $cart_item ) {
+		if (
+			'yes' !== get_option( 'alg_wc_wholesale_pricing_show_info_on_cart', 'no' ) ||
+			! ( $prices = $this->get_cart_item_prices( $cart_item ) ) ||
+			$prices['old_base'] <= $prices['new_base'] ||
+			! $this->is_store_api_call()
+		) {
+			return $item_data;
+		}
+		$percent     = round( ( $prices['old_base'] - $prices['new_base'] ) / $prices['old_base'] * 100, 2 );
+		$item_data[] = array(
+			'key'   => __( 'You save', 'wholesale-pricing-woocommerce' ),
+			'value' => $percent . '%', // The blocks show the saved amount themselves
+		);
+		return $item_data;
+	}
+
+	/**
+	 * get_next_level.
+	 *
+	 * The first level above the current quantity that makes the product cheaper.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 *
+	 * @return  array|false
+	 */
+	function get_next_level( $cart_item ) {
+		$core       = $this->get_core();
+		$product_id = $core->get_item_product_id( $cart_item );
+		if (
+			empty( $cart_item['data'] ) ||
+			$cart_item['data']->is_sold_individually() ||
+			! $product_id ||
+			! $core->is_enabled( $product_id ) ||
+			$core->is_blocked_by_other_discounts( WC()->cart ) ||
+			(
+				isset( $cart_item['bundled_by'] ) &&
+				'yes' === get_option( 'alg_wc_wholesale_pricing_wpb', 'no' )
+			)
+		) {
+			return false;
+		}
+		$product = wc_get_product( ! empty( $cart_item['variation_id'] ) ? $cart_item['variation_id'] : $cart_item['product_id'] );
+		if ( ! $product || ! $core->is_applicable( $product ) ) {
+			return false;
+		}
+		$now      = $cart_item['data']->get_price();
+		$base     = ( isset( $cart_item['alg_wc_wholesale_pricing_base'] ) ? $cart_item['alg_wc_wholesale_pricing_base'] : $now );
+		$quantity = $core->get_total_quantity( WC()->cart, $cart_item );
+		foreach ( $core->get_levels_data( $product_id, false, 'asc' ) as $level_data ) {
+			if ( $level_data['quantity'] <= $quantity ) {
+				continue;
+			}
+			$price = $core->get_rounded_price( $core->get_wholesale_price( $base, $level_data['quantity'], $product_id ), $base );
+			if ( $price >= $now ) {
+				continue;
+			}
+			$add = ceil( $level_data['quantity'] - $quantity );
+			if ( ! $product->has_enough_stock( $cart_item['quantity'] + $add ) ) {
+				return false;
+			}
+			return array( 'add' => $add, 'quantity' => $level_data['quantity'], 'price' => $price );
+		}
+		return false;
+	}
+
+	/**
+	 * get_next_level_template_default.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function get_next_level_template_default() {
+		return sprintf(
+			/* Translators: %1$s: Number of pieces to add, %2$s: New price of one piece. */
+			__( 'Add %1$s more and pay %2$s each', 'wholesale-pricing-woocommerce' ),
+			'%add_qty%',
+			'%next_price%'
+		);
+	}
+
+	/**
+	 * add_next_level_to_cart.
+	 *
+	 * Classic cart and checkout, and the Cart and Checkout blocks.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function add_next_level_to_cart( $item_data, $cart_item ) {
+		if ( ! WC()->cart || ! ( $next_level = $this->get_next_level( $cart_item ) ) ) {
+			return $item_data;
+		}
+		$func        = ( WC()->cart->display_prices_including_tax() ? 'wc_get_price_including_tax' : 'wc_get_price_excluding_tax' );
+		$price       = $func( $cart_item['data'], array( 'price' => $next_level['price'] ) );
+		$item_data[] = array(
+			'key'   => __( 'Buy more', 'wholesale-pricing-woocommerce' ),
+			'value' => str_replace(
+				array( '%add_qty%', '%next_qty%', '%next_price%' ),
+				array( $next_level['add'], $next_level['quantity'], $this->get_plain_price( $price ) ),
+				wp_strip_all_tags( do_shortcode( get_option( 'alg_wc_wholesale_pricing_cart_next_level_template', $this->get_next_level_template_default() ) ) )
+			),
+		);
+		return $item_data;
+	}
+
+	/**
 	 * add_discount_info_to_cart_page_item_price.
 	 *
 	 * @version 3.3.0
@@ -490,13 +695,14 @@ class Alg_WC_Wholesale_Pricing_Frontend {
 				$quantity = $this->get_core()->get_total_quantity( WC()->cart, $cart_item );
 				if (
 					false !== ( $discount = $this->get_core()->get_discount_by_quantity( $quantity, $product_id ) ) &&
-					isset( $cart_item['alg_wc_wholesale_pricing_old'], $cart_item['alg_wc_wholesale_pricing'] ) &&
-					$cart_item['alg_wc_wholesale_pricing_old'] !== $cart_item['alg_wc_wholesale_pricing']
+					( $prices = $this->get_cart_item_prices( $cart_item ) )
 				) {
 					// Get placeholders
 					$placeholders = $this->get_placeholders( array(
-						'old_price_single' => $cart_item['alg_wc_wholesale_pricing_old'],
-						'new_price_single' => $cart_item['alg_wc_wholesale_pricing'],
+						'old_price_single' => $prices['old'],
+						'new_price_single' => $prices['new'],
+						'old_price'        => $prices['old_base'],
+						'new_price'        => $prices['new_base'],
 						'discount'         => $discount,
 						'discount_type'    => $this->get_core()->get_discount_type( $product_id, $cart_item['quantity'] ),
 						'quantity'         => $cart_item['quantity'],

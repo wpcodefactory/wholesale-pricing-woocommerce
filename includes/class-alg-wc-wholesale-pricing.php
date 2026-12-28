@@ -132,6 +132,7 @@ final class Alg_WC_Wholesale_Pricing {
 			);
 			foreach ( $files as $file ) {
 				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', $file, true );
+				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', $file, true );
 			}
 		}
 	}
@@ -251,12 +252,32 @@ final class Alg_WC_Wholesale_Pricing {
 	}
 
 	/**
+	 * has_saved_options.
+	 *
+	 * @version 4.2.0
+	 * @since   4.2.0
+	 */
+	function has_saved_options() {
+		global $wpdb;
+		return (bool) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				"SELECT option_id FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1",
+				$wpdb->esc_like( 'alg_wc_wholesale_pricing_' ) . '%'
+			)
+		);
+	}
+
+	/**
 	 * version_updated.
 	 *
-	 * @version 1.1.0
+	 * @version 4.2.0
 	 * @since   1.1.0
 	 */
 	function version_updated() {
+		if ( '' === get_option( 'alg_wc_wholesale_pricing_version', '' ) && ! $this->has_saved_options() ) {
+			// New store: see `Alg_WC_Wholesale_Pricing_Core::is_new_store()`
+			update_option( 'alg_wc_wholesale_pricing_new_store_defaults', 'yes' );
+		}
 		update_option( 'alg_wc_wholesale_pricing_version', $this->version );
 	}
 

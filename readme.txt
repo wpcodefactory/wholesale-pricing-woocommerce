@@ -3,6 +3,7 @@ Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, product price by quantity, price by quantity, dynamic product pricing, dynamic pricing
 Tested up to: 7.2
 Stable tag: 4.1.2
+Requires PHP: 7.4
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -57,6 +58,8 @@ The free version allows displaying price tables on the frontend using simple sho
 
 Show discount pricing information alongside each cart item, you can also utilize placeholders like `discount_percent`, `new_price_single`, and `old_price_single` to provide detailed insights into discounts applied to each item in the cart.
 
+You can also tell customers how close they are to a better price, e.g., "Add 2 more and pay $9.00 each". Both work in the classic cart and in the Cart and Checkout blocks.
+
 ### 🚀 Show Total Price by Quantity in Real-Time ###
 
 Instantly showcase the “Total Price by Quantity” on the product page and make prices clear based on the chosen quantity, you can also select to show the dynamic price instead/after/before the default standard price.
@@ -97,6 +100,16 @@ Go further in defining price tiers and set them on variation level for variable 
 If you don't like working with shortcodes, you can use the built-in option to show the tiered pricing table in product page, select from different positions like before/in/after product summary, or before/after product.
 
 You can also add the table to your shop/categories pages.
+
+Make the levels clickable, so a click sets the quantity, and the level for the chosen quantity is marked in the table.
+
+### 🏆 Start and End Dates ###
+
+Run quantity discounts for a limited time, for all products, or per product, variation, category and tag. You can also skip products that are already on sale.
+
+### 🏆 Copy, Import & Export Levels ###
+
+Copy the levels of one product to many products or to a whole category, or edit all levels of your store in one CSV file.
 
 ### 🏆 Category & Tag Combined Quantities for Dynamic Pricing ###
 
@@ -172,6 +185,34 @@ WPFactory has a diverse range of plugins tailored to enhance your experience:
 Once activated, access the plugin's settings by navigating to “WooCommerce > Settings” and look for the relevant tab.
 
 == Changelog ==
+
+= 4.2.0 - Unreleased =
+* Feature - Levels are now edited in one compact table on the settings, product, category and tag pages. Add or remove levels without saving first, and see the resulting price at once.
+* Feature - "Next level" text in the cart and checkout, e.g., "Add 2 more and pay $9.00 each" (off by default). Works in the Cart and Checkout blocks.
+* Feature - The "Item price" savings are now shown in the Cart and Checkout blocks.
+* Feature - Pro - "Clickable levels": customers click a level in the pricing table to set the quantity.
+* Feature - Pro - Start and end dates for all products, and per product, variation, category and tag.
+* Feature - Pro - "Products on sale" option: skip products that are on sale.
+* Feature - Pro - Tools - Copy the levels of one product to many products or to a category.
+* Feature - Pro - Tools - CSV import and export of all levels.
+* Feature - "Prices set by other plugins" option added. Enabled by default for new stores only.
+* Feature - Pro - "Products with more than one category or tag" option added. Current stores keep the old calculation.
+* Fix - "Price directly" - Levels that were never filled in made the product free.
+* Fix - "Fixed" and "Percent" discounts could give a price below zero in some places.
+* Fix - "Recalculate" order button - Coupons, variations, "Quantity calculation", rounding and the "Add order discount" option are now used. Prices typed by hand and lines without levels are not changed.
+* Fix - Cart - "Item price", "Item subtotal" and cart totals savings were wrong when taxes are shown differently in the shop and in the cart.
+* Fix - Product page and pricing table - Prices are now rounded in the same way as in the cart.
+* Fix - Price display by quantity - Cart and group quantities are now counted. Unpublished and password protected products are not shown.
+* Fix - "Add order discount" option now works with the Checkout block.
+* Fix - Pricing table - A fee was shown as "--5%", now "+5%".
+* Fix - Pro - Products list shortcode - The discount type of the category is used, and saved lists are now separate for each user role and currency.
+* Fix - Pro - Qty Dropdown - The quantity field of products without levels is not replaced.
+* Fix - Formulas can now be saved per product, category and tag. Vendors can only save numbers.
+* Dev - Settings page restyled. All settings and their places are the same.
+* Dev - Reports - 100 items per page.
+* Dev - Tools - Question added before settings or roles are deleted.
+* Dev - Compatibility with the Cart and Checkout blocks declared.
+* Dev - PHP 7.4 or later is now required.
 
 = 4.1.2 - 28/12/2026 =
 * Dev - WPFactory Cross-Selling - Library updated (to v1.2.4).
