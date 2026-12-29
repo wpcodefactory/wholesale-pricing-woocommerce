@@ -2,7 +2,7 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas, aegkr
 Tags: woocommerce, product price by quantity, price by quantity, dynamic product pricing, dynamic pricing
 Tested up to: 7.2
-Stable tag: 4.1.2
+Stable tag: 4.2.0
 Requires PHP: 7.4
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -186,7 +186,7 @@ Once activated, access the plugin's settings by navigating to “WooCommerce > S
 
 == Changelog ==
 
-= 4.2.0 - Unreleased =
+= 4.2.0 - 29/12/2026 =
 * Feature - Levels are now edited in one compact table on the settings, product, category and tag pages. Add or remove levels without saving first, and see the resulting price at once.
 * Feature - "Next level" text in the cart and checkout, e.g., "Add 2 more and pay $9.00 each" (off by default). Works in the Cart and Checkout blocks.
 * Feature - The "Item price" savings are now shown in the Cart and Checkout blocks.
@@ -213,6 +213,7 @@ Once activated, access the plugin's settings by navigating to “WooCommerce > S
 * Dev - Tools - Question added before settings or roles are deleted.
 * Dev - Compatibility with the Cart and Checkout blocks declared.
 * Dev - PHP 7.4 or later is now required.
+* Dev - WPFactory Key Manager - Library updated (to v1.1.3).
 
 = 4.1.2 - 28/12/2026 =
 * Dev - WPFactory Cross-Selling - Library updated (to v1.2.4).

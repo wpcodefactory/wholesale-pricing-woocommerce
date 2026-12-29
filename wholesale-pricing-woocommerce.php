@@ -3,7 +3,7 @@
  * Plugin Name: Price by Quantity & Bulk Quantity Discounts for WooCommerce
  * Plugin URI: https://wpfactory.com/item/wholesale-pricing-woocommerce/
  * Description: Set WooCommerce product prices depending on quantity in cart.
- * Version: 4.1.2
+ * Version: 4.2.0
  * Author: WPFactory
  * Author URI: https://wpfactory.com
  * Text Domain: wholesale-pricing-woocommerce
@@ -46,7 +46,7 @@ if ( 'wholesale-pricing-woocommerce.php' === basename( __FILE__ ) ) {
 /**
  * Plugin version.
  */
-defined( 'ALG_WC_WHOLESALE_PRICING_VERSION' ) || define( 'ALG_WC_WHOLESALE_PRICING_VERSION', '4.1.2' );
+defined( 'ALG_WC_WHOLESALE_PRICING_VERSION' ) || define( 'ALG_WC_WHOLESALE_PRICING_VERSION', '4.2.0' );
 
 /**
  * Plugin file.
